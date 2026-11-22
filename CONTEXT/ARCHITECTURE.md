@@ -47,3 +47,24 @@
   3. ESP32 + temperature sensor (DS18B20) for real current temp.
   4. Notifications: free push via ntfy.sh or a Telegram bot, triggered by the ESP32 or a scheduled GitHub Action reading Firestore.
 - Failure detection idea: heating requested (set temp > current) for N hours with no temperature rise, or no heating cycles for a long time -> alert.
+
+## Outside-temperature model (added 2026-11-15, weather.js)
+- Idea (from the user): winter uses way more pellets, so estimate refills from outside temperature instead of a flat average.
+- Data: Open-Meteo (free, no API key, CORS ok). Archive API for old days (`archive-api.open-meteo.com/v1/archive`), forecast API with
+  past_days=8 + forecast_days=16 for recent days and the forecast. Hourly `temperature_2m`, `timezone=auto`. Geocoding API for the town search.
+  Assumes the browser timezone = the boiler's timezone (times are parsed as local time).
+- Storage: observed (past) hours only, in Firestore collection `weather`, ONE DOC PER MONTH (`2026-11`) with fields `d01`..`d31` = array of 24 hourly temps
+  (null if missing). Local mode: localStorage `pellet.weather` as { 'YYYY-MM-DD': [24] }. Forecast hours are kept in memory only (forecastMap).
+- Sync: "Sync temperatures" button (Stats card) + one automatic quiet sync per page load (needs entries + location + stored weather loaded).
+  Fetches days from the first logged entry up to today that are missing (<20 valid hours) via archive, always refreshes the last 8 days via forecast API.
+- Location: Settings -> town search (Open-Meteo geocoding) or device GPS; shared settings keys `place`, `lat`, `lon`. Changing location does NOT purge old
+  stored temperatures (known limitation).
+- Model: for each refill interval, bags/day = k * HDD/day + b, where HDD/day = mean over the interval of max(0, base - T) (hourly resolution).
+  Weighted least squares (weight = interval length), k >= 0, b >= 0. `base` (heating limit, 10..20 °C) is chosen by best fit.
+  Needs >= 6 usable intervals (<= 20% missing temp hours) and R² >= 0.15, otherwise the app falls back to the old average-based estimate.
+  b = baseline use (hot water etc.), k = extra use per degree below base.
+- Prediction (`predictWithModel`): walk hour by hour from the last refill (real temps so far, forecast afterwards, recent 7-day mean when the forecast runs out)
+  until expected use = bags added (or the "bags in hopper after refill" setting). Suggested bags = expected use over the typical gap (mean of last 5 intervals) after that time.
+- Tested in Node with synthetic data (known k, b, base): prediction within ~15 min of truth; base/b trade off a bit, prediction stays accurate.
+- UI: "Outside now" + expected use at that temperature, "Temperature model" row (R², intervals, base), scatter chart (use vs mean temp per interval + fitted curve).
+- TODO ideas: cost tracking, more weather variables (wind, cloud), per-month residual chart, forecast-based "run out before weekend" warning.

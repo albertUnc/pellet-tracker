@@ -43,6 +43,12 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid va
 #chart .bar.alt { fill: #4a7bd0; }
 #chart text { fill: var(--muted); font-size: 11px; }
 #chart line { stroke: var(--border); }
+#scatter { width: 100%; height: auto; }
+#scatter line { stroke: var(--border); }
+#scatter text { fill: var(--muted); font-size: 11px; }
+#scatter .dot { fill: var(--accent); opacity: .7; }
+#scatter .fit { stroke: #4a7bd0; stroke-width: 2; fill: none; }
+.syncrow { margin-top: .75rem; }
 .list { list-style: none; padding: 0; margin: 0 0 .75rem; }
 .list li { display: flex; justify-content: space-between; gap: .5rem; padding: .6rem 0; border-top: 1px solid var(--border); }
 .list li:first-child { border-top: 0; }
@@ -51,4 +57,4 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid va
 .chip.alt { background: #4a7bd0; }
 .acts { display: flex; gap: .25rem; align-items: flex-start; }
 .acts button { padding: .3rem .6rem; font-size: .85rem; }
-dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); max-width: 420px; width: 92%; }
+dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); max-width: 420px; width: 92%; max-height: 90vh; overflow-y: auto; }

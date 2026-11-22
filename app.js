@@ -1,15 +1,33 @@
 import { t, setLang, getLang, applyI18n } from './i18n.js';
 import * as store from './store.js';
 import * as S from './stats.js';
+import * as VW from './weather.js';
 
 const $ = (s) => document.querySelector(s);
 const SKEY = 'pellet.settings';
-const defaults = { lang: navigator.language?.startsWith('hu') ? 'hu' : 'en', horizon: 14, capacity: 4, levelAfter: '', kgPerBag: 15, defaultBags: 2, skipRestarts: true };
+const defaults = { lang: navigator.language?.startsWith('hu') ? 'hu' : 'en', horizon: 14, capacity: 4, levelAfter: '', kgPerBag: 15, defaultBags: 2, skipRestarts: true, place: '', lat: '', lon: '' };
 let settings = { ...defaults, ...JSON.parse(localStorage.getItem(SKEY) || '{}') };
 let entries = [];
 let editingId = null;
 let unsub = null;
 let unsubSettings = null;
+let unsubWeather = null;
+let weatherMap = {};      // observed hourly temps, shared via the database
+let forecastMap = {};     // future hourly temps, memory only
+let weatherLoaded = false;
+let autoSynced = false;
+let model = null;
+let modelDirty = true;
+
+const hasLoc = () => settings.lat !== '' && settings.lon !== '' && Number.isFinite(Number(settings.lat)) && Number.isFinite(Number(settings.lon));
+const getT = () => VW.makeGetT(weatherMap, forecastMap);
+function currentModel() {
+  if (modelDirty) {
+    model = hasLoc() ? VW.fitModel(S.intervalsOf(entries, settings.skipRestarts), getT()) : null;
+    modelDirty = false;
+  }
+  return model;
+}
 
 const saveSettings = () => localStorage.setItem(SKEY, JSON.stringify(settings));
 const pad = (n) => String(n).padStart(2, '0');
@@ -98,9 +116,44 @@ function renderStats(ranged, range) {
   if (sc) statRow(dl, t('sinceClean'), `${fmtNum(sc.days, 1)} ${t('daysUnit')}`, `${sc.bags} ${t('bagsUnit')} · ${fmtDate(sc.ts)}`);
   else statRow(dl, t('sinceClean'), '—', t('neverCleaned'));
   const rateAll = S.weightedRate(entries, settings.horizon, Date.now(), settings.skipRestarts);
-  const p = S.predict(entries, rateAll, settings);
-  if (p) statRow(dl, t('nextRefill'), (p.ts < Date.now() ? '⚠ ' : '') + fmtDate(p.ts), `${t('suggest', { n: p.bags })} · ${t(p.basis === 'level' ? 'basisLevel' : 'basisRoutine')}`);
+  const gT = getT(), m = currentModel();
+  let p = null;
+  if (m) p = VW.predictWithModel(entries, m, gT, { levelAfter: settings.levelAfter, fallbackT: VW.recentMean(gT) ?? 5 });
+  if (!p) p = S.predict(entries, rateAll, settings);
+  if (p) statRow(dl, t('nextRefill'), (p.ts < Date.now() ? '⚠ ' : '') + fmtDate(p.ts), `${t('suggest', { n: p.bags })} · ${t({ temp: 'basisTemp', level: 'basisLevel', routine: 'basisRoutine' }[p.basis])}`);
   else statRow(dl, t('nextRefill'), '—', t('noData'));
+  if (hasLoc()) {
+    const Tnow = gT(Date.now());
+    if (typeof Tnow === 'number') statRow(dl, t('outsideNow'), `${fmtNum(Tnow, 1)} °C`, m ? t('expectedUse', { r: fmtNum(VW.rateAt(m, Tnow)) }) : null);
+    if (m) statRow(dl, t('tempModel'), '✓', t('modelFit', { r2: fmtNum(m.r2), n: m.n, b: m.base }));
+    else statRow(dl, t('tempModel'), '—', t('modelNeed'));
+  }
+}
+
+function renderScatter(m) {
+  const svg = $('#scatter'); svg.replaceChildren();
+  svg.style.display = m ? '' : 'none';
+  $('#scatterTitle').hidden = !m;
+  if (!m) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs, text) => { const el = document.createElementNS(ns, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (text != null) el.textContent = text; svg.append(el); return el; };
+  const Wd = 600, H = 170, L = 34, B = 22, T = 8;
+  const xmin = Math.floor(Math.min(...m.pts.map((p) => p.meanT)) - 1), xmax = Math.ceil(Math.max(...m.pts.map((p) => p.meanT)) + 1);
+  const ymax = Math.max(...m.pts.map((p) => p.y), VW.rateAt(m, xmin)) * 1.1 || 1;
+  const X = (v) => L + ((v - xmin) / (xmax - xmin)) * (Wd - L - 8), Y = (v) => H - B - (v / ymax) * (H - B - T);
+  mk('line', { x1: L, y1: H - B, x2: Wd, y2: H - B });
+  mk('text', { x: 2, y: T + 8 }, fmtNum(ymax, 1));
+  mk('text', { x: 2, y: H - B }, '0');
+  mk('text', { x: L, y: H - 6 }, `${xmin}°C`);
+  mk('text', { x: Wd - 8, y: H - 6, 'text-anchor': 'end' }, `${xmax}°C`);
+  const xs = [xmin, Math.min(Math.max(m.base, xmin), xmax), xmax];
+  mk('polyline', { class: 'fit', points: xs.map((x) => `${X(x)},${Y(VW.rateAt(m, x))}`).join(' ') });
+  for (const p of m.pts) {
+    const c = mk('circle', { class: 'dot', cx: X(p.meanT), cy: Y(p.y), r: 3 });
+    const ti = document.createElementNS(ns, 'title');
+    ti.textContent = `${fmtNum(p.meanT, 1)} °C → ${fmtNum(p.y)} ${t('perDay')}`;
+    c.append(ti);
+  }
 }
 
 function renderList(ranged) {
@@ -157,6 +210,7 @@ function render() {
   const ranged = entries.filter((e) => e.ts >= range.from && e.ts <= range.to);
   renderStats(ranged, range);
   renderChart(ranged);
+  renderScatter(currentModel());
   renderList(ranged);
 }
 
@@ -239,21 +293,85 @@ function openSettings() {
   $('#sKg').value = settings.kgPerBag;
   $('#sDefault').value = settings.defaultBags;
   $('#sSkip').checked = !!settings.skipRestarts;
+  $('#sPlace').value = settings.place || '';
+  $('#sLat').value = settings.lat;
+  $('#sLon').value = settings.lon;
+  $('#placeInfo').textContent = '';
   $('#settingsDlg').showModal();
 }
 function closeSettings() {
   const n = (id, d) => { const v = Number($(id).value); return Number.isFinite(v) && v > 0 ? v : d; };
+  const oldLoc = `${settings.lat},${settings.lon}`;
   settings.horizon = n('#sHorizon', 14);
   settings.capacity = n('#sCapacity', 4);
   settings.levelAfter = $('#sLevel').value === '' ? '' : n('#sLevel', '');
   settings.kgPerBag = n('#sKg', 15);
   settings.defaultBags = Math.max(0, Math.round(Number($('#sDefault').value) || 0));
   settings.skipRestarts = $('#sSkip').checked;
+  settings.place = $('#sPlace').value.trim();
+  const la = $('#sLat').value, lo = $('#sLon').value;
+  settings.lat = la !== '' && Number.isFinite(Number(la)) ? Number(la) : '';
+  settings.lon = lo !== '' && Number.isFinite(Number(lo)) ? Number(lo) : '';
+  modelDirty = true;
   saveSettings();
   const { lang, ...shared } = settings;
   store.saveSettings(shared).catch((err) => console.error(err));
   if (!editingId) $('#bags').value = settings.defaultBags;
   render();
+  if (`${settings.lat},${settings.lon}` !== oldLoc && hasLoc()) { autoSynced = false; maybeAutoSync(); }
+}
+
+// ---------- outside temperatures ----------
+async function syncTemps(quiet = false) {
+  const say = (k, v) => { if (!quiet) $('#syncMsg').textContent = k ? t(k, v) : ''; };
+  if (!hasLoc()) { if (!quiet) { say('needLocation'); openSettings(); } return; }
+  const first = entries.reduce((m, e) => Math.min(m, e.ts), Infinity);
+  if (!Number.isFinite(first)) { say('syncNoEntries'); return; }
+  try {
+    say('syncing');
+    const { obs, fc } = await VW.collectTemps({ lat: Number(settings.lat), lon: Number(settings.lon), firstTs: first, stored: weatherMap });
+    forecastMap = fc;
+    const changed = VW.mergeDays(weatherMap, obs);
+    const byMonth = {};
+    for (const day of changed) (byMonth[day.slice(0, 7)] ??= {})['d' + day.slice(8)] = weatherMap[day];
+    for (const [month, payload] of Object.entries(byMonth)) await store.saveWeatherMonth(month, payload);
+    modelDirty = true;
+    render();
+    say('syncDone', { n: changed.length });
+  } catch (err) {
+    console.error(err);
+    say('syncFail');
+  }
+}
+// runs once per page load, as soon as entries, settings and stored temperatures are all loaded
+function maybeAutoSync() {
+  if (autoSynced || !weatherLoaded || !entries.length || !hasLoc()) return;
+  autoSynced = true;
+  syncTemps(true);
+}
+
+async function findPlace() {
+  const q = $('#sPlace').value.trim();
+  if (!q) return;
+  try {
+    const res = await VW.findPlace(q);
+    if (!res.length) { $('#placeInfo').textContent = t('notFound'); return; }
+    $('#sLat').value = res[0].lat.toFixed(4);
+    $('#sLon').value = res[0].lon.toFixed(4);
+    $('#sPlace').value = res[0].name;
+    $('#placeInfo').textContent = t('located', { name: res[0].name });
+  } catch { $('#placeInfo').textContent = t('syncFail'); }
+}
+function useDeviceLocation() {
+  if (!navigator.geolocation) { $('#placeInfo').textContent = t('geoFail'); return; }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      $('#sLat').value = pos.coords.latitude.toFixed(4);
+      $('#sLon').value = pos.coords.longitude.toFixed(4);
+      $('#placeInfo').textContent = t('located', { name: `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}` });
+    },
+    () => { $('#placeInfo').textContent = t('geoFail'); },
+  );
 }
 
 function showApp() {
@@ -263,15 +381,19 @@ function showApp() {
   $('#btnLogout').hidden = !store.isCloud;
   resetForm();
   unsub?.();
-  unsub = store.subscribe((list) => { entries = list; render(); });
+  unsub = store.subscribe((list) => { entries = list; modelDirty = true; render(); maybeAutoSync(); });
   unsubSettings?.();
   unsubSettings = store.subscribeSettings((remote) => {
     const { lang, ...shared } = remote || {};
     settings = { ...settings, ...shared };
     saveSettings();
+    modelDirty = true;
     if (!editingId) $('#bags').value = settings.defaultBags;
     render();
+    maybeAutoSync();
   });
+  unsubWeather?.();
+  unsubWeather = store.subscribeWeather((m) => { weatherMap = m; weatherLoaded = true; modelDirty = true; render(); maybeAutoSync(); });
 }
 
 let deferredInstall = null;
@@ -315,10 +437,14 @@ async function boot() {
   $('#from').onchange = $('#to').onchange = render;
   document.querySelectorAll('[data-days]').forEach((b) => (b.onclick = () => setPreset(Number(b.dataset.days))));
   $('#btnCsv').onclick = exportCsv;
+  $('#btnSync').onclick = () => syncTemps(false);
+  $('#btnFind').onclick = findPlace;
+  $('#btnGeo').onclick = useDeviceLocation;
+  $('#sPlace').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); findPlace(); } });
   $('#btnImport').onclick = () => $('#importFile').click();
   $('#importFile').onchange = async (e) => { const f = e.target.files[0]; if (f) await importFile(f); e.target.value = ''; };
   $('#btnJson').onclick = () => download('pellet-log.json', JSON.stringify(entries, null, 2), 'application/json');
-  $('#btnLogout').onclick = async () => { unsub?.(); unsubSettings?.(); await store.logout(); $('#app').hidden = true; $('#login').hidden = false; };
+  $('#btnLogout').onclick = async () => { unsub?.(); unsubSettings?.(); unsubWeather?.(); await store.logout(); $('#app').hidden = true; $('#login').hidden = false; };
   $('#loginForm').onsubmit = async (ev) => {
     ev.preventDefault();
     try { await store.login($('#pw').value); $('#pw').value = ''; $('#loginErr').textContent = ''; showApp(); }

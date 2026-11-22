@@ -83,6 +83,12 @@
     <dl id="statsOut" class="grid"></dl>
     <h3 id="chartTitle" class="sub" data-i18n="chartTitle"></h3>
     <svg id="chart" viewBox="0 0 600 150" role="img"></svg>
+    <h3 id="scatterTitle" class="sub" hidden data-i18n="scatterTitle"></h3>
+    <svg id="scatter" viewBox="0 0 600 170" role="img" style="display:none"></svg>
+    <div class="row wrap syncrow">
+      <button id="btnSync" type="button" class="ghost" data-i18n="syncTemps"></button>
+      <span id="syncMsg" class="meta"></span>
+    </div>
   </section>
 
   <section class="card">
@@ -106,6 +112,15 @@
     <label><span data-i18n="kgPerBag"></span><input id="sKg" type="number" min="1" step="1"></label>
     <label><span data-i18n="defaultBags"></span><input id="sDefault" type="number" min="0" step="1"></label>
     <label class="check"><input id="sSkip" type="checkbox"> <span data-i18n="skipRestarts"></span></label>
+    <label><span data-i18n="place"></span>
+      <span class="row"><input id="sPlace" type="text" maxlength="80">
+      <button id="btnFind" type="button" class="ghost" data-i18n="find"></button>
+      <button id="btnGeo" type="button" class="ghost" title="GPS">📍</button></span></label>
+    <p id="placeInfo" class="meta"></p>
+    <div class="row">
+      <label><span data-i18n="lat"></span><input id="sLat" type="number" step="0.0001"></label>
+      <label><span data-i18n="lon"></span><input id="sLon" type="number" step="0.0001"></label>
+    </div>
     <button data-i18n="close"></button>
   </form>
 </dialog>

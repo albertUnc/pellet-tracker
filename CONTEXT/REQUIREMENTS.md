@@ -65,3 +65,9 @@ or similar, and more stuff. The point: log as much info as we can and calculate 
 ## iOS install note (2026-11-15)
 - User reported "install as app" only worked on Android. Cause: iOS Safari has no install prompt API; it needs Share -> Add to Home Screen
   and a PNG apple-touch-icon (SVG icons are ignored). Added PNG icons, iOS meta tags, an in-app Install button (Android) and a how-to hint (iOS).
+
+## 2026-11-15 feature request from the user: weather-based estimates
+User idea: free weather API; track outside temperature between refills and how much was used; estimate future use from outside temperature
+(winter uses WAY more); estimates for when/how much to refill should use current outside temp, last refill and the temps since. A "sync temperatures"
+button should look back at outside temps for each day until the first ever logged refill, build the temperature/usage relationship and give better predictions.
+-> Implemented as weather.js, see ARCHITECTURE.md "Outside-temperature model". The user's town is not known yet: they must set it in Settings.
