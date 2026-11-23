@@ -85,10 +85,6 @@
     <svg id="chart" viewBox="0 0 600 150" role="img"></svg>
     <h3 id="scatterTitle" class="sub" hidden data-i18n="scatterTitle"></h3>
     <svg id="scatter" viewBox="0 0 600 170" role="img" style="display:none"></svg>
-    <div class="row wrap syncrow">
-      <button id="btnSync" type="button" class="ghost" data-i18n="syncTemps"></button>
-      <span id="syncMsg" class="meta"></span>
-    </div>
   </section>
 
   <section class="card">
@@ -121,6 +117,12 @@
       <label><span data-i18n="lat"></span><input id="sLat" type="number" step="0.0001"></label>
       <label><span data-i18n="lon"></span><input id="sLon" type="number" step="0.0001"></label>
     </div>
+    <p class="meta" data-i18n="syncHint"></p>
+    <div class="row wrap">
+      <button id="btnSync" type="button" class="ghost" data-i18n="syncTemps"></button>
+      <button id="btnResync" type="button" class="ghost" data-i18n="resyncAll"></button>
+    </div>
+    <p id="syncMsg" class="meta"></p>
     <button data-i18n="close"></button>
   </form>
 </dialog>

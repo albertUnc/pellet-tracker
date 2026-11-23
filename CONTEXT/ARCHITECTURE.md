@@ -55,8 +55,13 @@
   Assumes the browser timezone = the boiler's timezone (times are parsed as local time).
 - Storage: observed (past) hours only, in Firestore collection `weather`, ONE DOC PER MONTH (`2026-11`) with fields `d01`..`d31` = array of 24 hourly temps
   (null if missing). Local mode: localStorage `pellet.weather` as { 'YYYY-MM-DD': [24] }. Forecast hours are kept in memory only (forecastMap).
-- Sync: "Sync temperatures" button (Stats card) + one automatic quiet sync per page load (needs entries + location + stored weather loaded).
-  Fetches days from the first logged entry up to today that are missing (<20 valid hours) via archive, always refreshes the last 8 days via forecast API.
+- Sync (user decision 2026-11-15: NOT on every page load / not a main-screen button):
+  - Automatic + quiet every time an entry is saved (app.js onSubmit -> syncTemps({quiet:true, extraTs})): fetches only days from the first entry up to
+    today that are missing (<20 valid hours) via ONE archive request for the missing range, plus ONE forecast request (last 8 days + 16 forecast days).
+  - Settings dialog has "Sync temperatures" (first time after setting location / after importing old entries; same incremental logic) and
+    "Re-download all" (force = ignore stored data). A single request covers the whole span, it is not one call per day.
+  - On every page load only `loadLive()` runs: ONE cheap forecast request, kept in memory (`liveMap`, no DB writes), so "outside now", the forecast and
+    the days since the last stored sync are available to the model/prediction. `getT` layers: weatherMap (stored) then liveMap.
 - Location: Settings -> town search (Open-Meteo geocoding) or device GPS; shared settings keys `place`, `lat`, `lon`. Changing location does NOT purge old
   stored temperatures (known limitation).
 - Model: for each refill interval, bags/day = k * HDD/day + b, where HDD/day = mean over the interval of max(0, base - T) (hourly resolution).

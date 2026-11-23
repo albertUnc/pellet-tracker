@@ -1,5 +1,14 @@
 # Handoff log (newest first). Every agent: add an entry at the TOP after each work session.
 
+## 2026-11-15 (fifth session) - Claude
+- User feedback on the weather feature: temperature sync must NOT be a routine button press. It should add the missing days' temps automatically
+  whenever an entry is logged; the button is only for the first-time full sync (or a manual re-sync) and belongs in Settings (big history pull since the
+  first refill was around June/July).
+- Done: sync button moved to Settings (+ "Re-download all" = force); automatic quiet incremental sync after every saved entry; page load only does one
+  light forecast request in memory (liveMap), no DB writes; removed the per-page-load auto sync. Details in ARCHITECTURE.md.
+- Order for the user: import old book -> set location in Settings -> press "Sync temperatures" once. After that everything is automatic.
+
+
 ## 2026-11-15 (fourth session) - Claude
 - Filled firebase-config.js with the user's web config (project pellet-tracker-fbf32); user created the shared-password account.
 - Created GitHub repo albertUnc/pellet-tracker (public: required for free Pages), pushed, enabled Pages via `gh api`.

@@ -13,14 +13,13 @@ let unsub = null;
 let unsubSettings = null;
 let unsubWeather = null;
 let weatherMap = {};      // observed hourly temps, shared via the database
-let forecastMap = {};     // future hourly temps, memory only
-let weatherLoaded = false;
-let autoSynced = false;
+let liveMap = {};         // last ~8 days + 16-day forecast from one API call, memory only (never stored)
+let liveLoaded = false;
 let model = null;
 let modelDirty = true;
 
 const hasLoc = () => settings.lat !== '' && settings.lon !== '' && Number.isFinite(Number(settings.lat)) && Number.isFinite(Number(settings.lon));
-const getT = () => VW.makeGetT(weatherMap, forecastMap);
+const getT = () => VW.makeGetT(weatherMap, liveMap);
 function currentModel() {
   if (modelDirty) {
     model = hasLoc() ? VW.fitModel(S.intervalsOf(entries, settings.skipRestarts), getT()) : null;
@@ -86,6 +85,7 @@ async function onSubmit(ev) {
   try {
     if (editingId) await store.update(editingId, entry); else await store.add(entry);
     resetForm();
+    if (hasLoc()) syncTemps({ quiet: true, extraTs: entry.ts });   // adds any temperature days not stored yet
   } catch (err) { $('#formErr').textContent = String(err.message || err); }
 }
 
@@ -318,19 +318,29 @@ function closeSettings() {
   store.saveSettings(shared).catch((err) => console.error(err));
   if (!editingId) $('#bags').value = settings.defaultBags;
   render();
-  if (`${settings.lat},${settings.lon}` !== oldLoc && hasLoc()) { autoSynced = false; maybeAutoSync(); }
+  if (`${settings.lat},${settings.lon}` !== oldLoc) { liveLoaded = false; liveMap = {}; loadLive(); }
 }
 
 // ---------- outside temperatures ----------
-async function syncTemps(quiet = false) {
+// Use the location typed in the open settings dialog even if the dialog hasn't been closed yet.
+function applyDialogLocation() {
+  const la = $('#sLat').value, lo = $('#sLon').value;
+  settings.place = $('#sPlace').value.trim();
+  settings.lat = la !== '' && Number.isFinite(Number(la)) ? Number(la) : '';
+  settings.lon = lo !== '' && Number.isFinite(Number(lo)) ? Number(lo) : '';
+  modelDirty = true;
+}
+// Normal use: runs automatically (quiet) every time an entry is saved and only fetches days that are missing.
+// Settings buttons: "Sync" = fill everything missing (first time / after importing old entries), "Re-download" = force all days again.
+async function syncTemps({ quiet = false, force = false, extraTs = null } = {}) {
   const say = (k, v) => { if (!quiet) $('#syncMsg').textContent = k ? t(k, v) : ''; };
-  if (!hasLoc()) { if (!quiet) { say('needLocation'); openSettings(); } return; }
-  const first = entries.reduce((m, e) => Math.min(m, e.ts), Infinity);
+  if (!hasLoc()) { say('needLocation'); return; }
+  const first = entries.reduce((m, e) => Math.min(m, e.ts), extraTs ?? Infinity);
   if (!Number.isFinite(first)) { say('syncNoEntries'); return; }
   try {
     say('syncing');
-    const { obs, fc } = await VW.collectTemps({ lat: Number(settings.lat), lon: Number(settings.lon), firstTs: first, stored: weatherMap });
-    forecastMap = fc;
+    const { obs, live } = await VW.collectTemps({ lat: Number(settings.lat), lon: Number(settings.lon), firstTs: first, stored: force ? {} : weatherMap });
+    liveMap = live; liveLoaded = true;
     const changed = VW.mergeDays(weatherMap, obs);
     const byMonth = {};
     for (const day of changed) (byMonth[day.slice(0, 7)] ??= {})['d' + day.slice(8)] = weatherMap[day];
@@ -343,11 +353,15 @@ async function syncTemps(quiet = false) {
     say('syncFail');
   }
 }
-// runs once per page load, as soon as entries, settings and stored temperatures are all loaded
-function maybeAutoSync() {
-  if (autoSynced || !weatherLoaded || !entries.length || !hasLoc()) return;
-  autoSynced = true;
-  syncTemps(true);
+// One cheap request per page load (no database writes): current temperature + forecast + last days not stored yet.
+async function loadLive() {
+  if (liveLoaded || !hasLoc()) return;
+  liveLoaded = true;
+  try {
+    liveMap = await VW.fetchRecentAndForecast(Number(settings.lat), Number(settings.lon));
+    modelDirty = true;
+    render();
+  } catch (err) { console.error(err); liveLoaded = false; }
 }
 
 async function findPlace() {
@@ -381,7 +395,7 @@ function showApp() {
   $('#btnLogout').hidden = !store.isCloud;
   resetForm();
   unsub?.();
-  unsub = store.subscribe((list) => { entries = list; modelDirty = true; render(); maybeAutoSync(); });
+  unsub = store.subscribe((list) => { entries = list; modelDirty = true; render(); });
   unsubSettings?.();
   unsubSettings = store.subscribeSettings((remote) => {
     const { lang, ...shared } = remote || {};
@@ -390,10 +404,10 @@ function showApp() {
     modelDirty = true;
     if (!editingId) $('#bags').value = settings.defaultBags;
     render();
-    maybeAutoSync();
+    loadLive();
   });
   unsubWeather?.();
-  unsubWeather = store.subscribeWeather((m) => { weatherMap = m; weatherLoaded = true; modelDirty = true; render(); maybeAutoSync(); });
+  unsubWeather = store.subscribeWeather((m) => { weatherMap = m; modelDirty = true; render(); });
 }
 
 let deferredInstall = null;
@@ -437,7 +451,8 @@ async function boot() {
   $('#from').onchange = $('#to').onchange = render;
   document.querySelectorAll('[data-days]').forEach((b) => (b.onclick = () => setPreset(Number(b.dataset.days))));
   $('#btnCsv').onclick = exportCsv;
-  $('#btnSync').onclick = () => syncTemps(false);
+  $('#btnSync').onclick = () => { applyDialogLocation(); syncTemps({}); };
+  $('#btnResync').onclick = () => { applyDialogLocation(); if (confirm(t('confirmResync'))) syncTemps({ force: true }); };
   $('#btnFind').onclick = findPlace;
   $('#btnGeo').onclick = useDeviceLocation;
   $('#sPlace').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); findPlace(); } });

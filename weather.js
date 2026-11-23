@@ -81,9 +81,10 @@ export async function collectTemps({ lat, lon, firstTs, stored, now = Date.now()
     d.setDate(d.getDate() + 1);
   }
   if (missing.length) Object.assign(obs, await fetchArchive(lat, lon, missing[0], missing[missing.length - 1]));
-  const { obs: recentObs, fc } = splitObservedForecast(await fetchRecentAndForecast(lat, lon), now);
+  const live = await fetchRecentAndForecast(lat, lon);
+  const { obs: recentObs, fc } = splitObservedForecast(live, now);
   mergeDays(obs, recentObs);
-  return { obs, fc };
+  return { obs, fc, live };
 }
 
 // ---------- model: bags/day = k * max(0, base - T) + b ----------
