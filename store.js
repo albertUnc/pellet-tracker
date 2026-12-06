@@ -16,7 +16,7 @@ const writeLocal = (list) => {
 const local = {
   needsLogin: () => false,
   subscribe(cb) { listeners.add(cb); cb(readLocal()); return () => listeners.delete(cb); },
-  async add(e) { writeLocal([...readLocal(), { ...e, id: crypto.randomUUID() }]); },
+  async add(e) { const id = crypto.randomUUID(); writeLocal([...readLocal(), { ...e, id }]); return id; },
   async update(id, e) { writeLocal(readLocal().map((x) => (x.id === id ? { ...e, id } : x))); },
   async remove(id) { writeLocal(readLocal().filter((x) => x.id !== id)); },
   async login() {},
@@ -58,7 +58,7 @@ async function initCloud() {
         (err) => console.error('Firestore error', err),
       );
     },
-    async add(e) { await F.addDoc(col, e); },
+    async add(e) { return (await F.addDoc(col, e)).id; },
     async update(id, e) { await F.setDoc(F.doc(db, 'entries', id), e); },
     async remove(id) { await F.deleteDoc(F.doc(db, 'entries', id)); },
     subscribeSettings(cb) {

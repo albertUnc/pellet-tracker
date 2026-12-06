@@ -1,5 +1,16 @@
 # Handoff log (newest first). Every agent: add an entry at the TOP after each work session.
 
+## 2026-12-06 - Claude (UI update)
+- Big UI update: 3 pages with a bottom tab bar (Log = new entry + history, Statistics, Settings), hash routing (#log, #stats, #settings, #log/<entryId>).
+  Settings is now a page that saves on change (no dialog). Export/import, install and logout moved into Settings.
+- SVG icon sprite in index.html (no emojis), toast + button pop + row highlight after saving, custom delete confirm, "Cleaned (soot)" -> "Cleaned", shorter mobile layout.
+- Statistics: tapping a bar (use per interval) or a dot (use vs temperature) opens a bottom sheet with the interval, its logs and a "Show in history" button per log.
+- The huge bags/day spike came from two refills a few hours apart (2026-12-01 13:16 and 15:50): the first 3 bags were divided by 2.6 h = 28 bags/day. Fix: stats.js
+  refillsOf() merges refills closer than `mergeHours` (setting, default 12) into one refill; intervals start at the last log of a refill.
+- Update prompt: app.js compares ETag/Last-Modified of the app files (HEAD, no-store) with the values from load time on resume and every 20 min; if they differ a banner
+  offers "Update" (clears caches, reloads). sw.js now fetches with cache 'no-cache' (CACHE bumped to pellet-v4).
+- Tested in headless Firefox with the real CSV data (screenshots of all pages + the detail sheet); cloud login, history jump scrolling and the update banner were not exercised.
+
 ## 2026-11-15 (fifth session) - Claude
 - User feedback on the weather feature: temperature sync must NOT be a routine button press. It should add the missing days' temps automatically
   whenever an entry is logged; the button is only for the first-time full sync (or a manual re-sync) and belongs in Settings (big history pull since the

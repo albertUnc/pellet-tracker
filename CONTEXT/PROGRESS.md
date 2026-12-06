@@ -1,7 +1,8 @@
 # Progress (keep this up to date!)
-Last updated: 2026-11-15 by Claude
+Last updated: 2026-12-06 by Claude
 
 ## Done
+- 2026-12-06 UI update: pages + tab bar, icons, toast, tappable stats with detail sheet, merged close refills (fixes the bags/day spike), update banner. See HANDOFF.md.
 - Phase 0: project folder + CONTEXT docs
 - Phase 1 (user tested locally 2026-11-15: UI clean, all buttons work): add-entry form (auto date-time, whole-bag stepper, cleaned, restarted, note),
   edit/delete, history, custom date range + presets, settings dialog, CSV/JSON export, EN/HU, plain + weighted averages, next-refill estimate

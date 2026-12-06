@@ -73,3 +73,12 @@
 - Tested in Node with synthetic data (known k, b, base): prediction within ~15 min of truth; base/b trade off a bit, prediction stays accurate.
 - UI: "Outside now" + expected use at that temperature, "Temperature model" row (R², intervals, base), scatter chart (use vs mean temp per interval + fitted curve).
 - TODO ideas: cost tracking, more weather variables (wind, cloud), per-month residual chart, forecast-based "run out before weekend" warning.
+
+## UI structure (2026-12-06)
+- index.html has three `.page` sections (log, stats, settings) switched by `route()` in app.js from location.hash (`#log`, `#stats`, `#settings`, `#log/<entryId>` scrolls to and highlights that entry).
+- Icons: inline SVG sprite (`<symbol id="i-...">`) in index.html, used with `<use href="#i-name">`.
+- Charts are SVG built in app.js; taps are mapped to the nearest bar/dot (thin shapes are hard to hit on a phone). Selecting one opens `#detailDlg` (bottom sheet).
+- Refill merging: stats.js `refillsOf` joins logs with bags > 0 that are within `mergeHours` (shared setting, default 12) of the previous one. Reason: a top-up shortly after a
+  refill made the previous refill look used up in hours (28 bags/day spike). Intervals run from the last log of a refill to the first log of the next one and keep their source logs (`from`, `to`).
+- Updates: sw.js is network-first with cache 'no-cache'. A running installed app does not reload by itself, so app.js compares ETag/Last-Modified of WATCHED files (HEAD) against the load-time values
+  on resume and every 20 min and shows an update banner. When adding a new JS/CSS file, add it to WATCHED in app.js and SHELL in sw.js.

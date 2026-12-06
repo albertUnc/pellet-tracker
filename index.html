@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pellet tracker</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,19 +15,41 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1 data-i18n="title"></h1>
-  <div class="hdr">
-    <select id="lang"><option value="en">EN</option><option value="hu">HU</option></select>
-    <button id="btnInstall" class="ghost" type="button" hidden data-i18n="install"></button>
-    <button id="btnSettings" class="ghost" type="button">⚙</button>
-    <button id="btnLogout" class="ghost" type="button" hidden data-i18n="logout"></button>
-  </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/><path d="M15 5l4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand"><svg class="ic"><use href="#i-flame"/></svg><span data-i18n="title"></span></div>
+  <h1 id="pageTitle"></h1>
 </header>
+
+<div id="updateBar" class="banner update" hidden>
+  <span data-i18n="updateAvail"></span>
+  <button id="btnUpdate" type="button" class="primary small"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="updateNow"></span></button>
+</div>
 
 <div id="iosHint" class="banner hint" hidden>
   <span data-i18n="iosHint"></span>
-  <button id="iosHintX" class="ghost" type="button" aria-label="Close">✕</button>
+  <button id="iosHintX" class="icon-btn small" type="button" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
 </div>
 
 <section id="login" class="card narrow" hidden>
@@ -35,9 +57,9 @@
   <form id="loginForm">
     <div class="row pwrow">
       <input id="pw" type="password" autocomplete="current-password" required data-i18n-ph="password">
-      <button id="btnEye" type="button" class="ghost" aria-label="Show password" aria-pressed="false">👁</button>
+      <button id="btnEye" type="button" class="icon-btn" aria-label="Show password" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg></button>
     </div>
-    <button data-i18n="enter"></button>
+    <button class="primary block" data-i18n="enter"></button>
   </form>
   <p id="loginErr" class="err"></p>
 </section>
@@ -45,86 +67,141 @@
 <main id="app" hidden>
   <p id="banner" class="banner" hidden data-i18n="localBanner"></p>
 
-  <section class="card">
-    <h2 id="formTitle" data-i18n="add"></h2>
-    <form id="entryForm">
-      <label><span data-i18n="when"></span>
+  <section class="page" id="page-log" hidden>
+    <form id="entryForm" class="card">
+      <h2 id="formTitle" data-i18n="add"></h2>
+      <label class="fld"><span data-i18n="when"></span>
         <span class="row"><input id="ts" type="datetime-local" required>
-        <button id="btnNow" type="button" class="ghost" data-i18n="now"></button></span></label>
-      <label><span data-i18n="bags"></span>
-        <span class="row stepper">
-          <button id="bMinus" type="button" class="ghost">−</button>
-          <input id="bags" type="number" min="0" step="1" inputmode="numeric" required>
-          <button id="bPlus" type="button" class="ghost">+</button>
-        </span></label>
-      <label class="check"><input id="cleaned" type="checkbox"> <span data-i18n="cleaned"></span></label>
-      <label class="check"><input id="restarted" type="checkbox"> <span data-i18n="restarted"></span></label>
-      <label><span data-i18n="note"></span><input id="note" type="text" maxlength="300"></label>
+        <button id="btnNow" type="button" class="ghost" aria-label="Now"><svg class="ic"><use href="#i-clock"/></svg><span data-i18n="now"></span></button></span></label>
+      <div class="fld"><span class="lbl" data-i18n="bags"></span>
+        <div class="stepper">
+          <button id="bMinus" type="button" class="icon-btn round" aria-label="−"><svg class="ic"><use href="#i-minus"/></svg></button>
+          <input id="bags" type="number" min="0" step="1" inputmode="numeric" required aria-label="Bags">
+          <button id="bPlus" type="button" class="icon-btn round" aria-label="+"><svg class="ic"><use href="#i-plus"/></svg></button>
+        </div></div>
+      <div class="toggles">
+        <label class="toggle"><input id="cleaned" type="checkbox"><span><svg class="ic"><use href="#i-check"/></svg><span data-i18n="cleaned"></span></span></label>
+        <label class="toggle alt"><input id="restarted" type="checkbox"><span><svg class="ic"><use href="#i-check"/></svg><span data-i18n="restarted"></span></span></label>
+      </div>
+      <label class="fld"><span data-i18n="note"></span><input id="note" type="text" maxlength="300"></label>
       <p id="formErr" class="err"></p>
       <div class="row">
-        <button id="btnSave" data-i18n="save"></button>
+        <button id="btnSave" class="primary grow"><svg class="ic"><use href="#i-check"/></svg><span id="btnSaveTxt" data-i18n="save"></span></button>
         <button id="btnCancel" type="button" class="ghost" hidden data-i18n="cancel"></button>
       </div>
     </form>
+
+    <section class="card">
+      <h2 data-i18n="history"></h2>
+      <ul id="list" class="list"></ul>
+      <button id="btnMore" type="button" class="ghost block" hidden data-i18n="showMore"></button>
+    </section>
   </section>
 
-  <section class="card">
-    <h2 data-i18n="stats"></h2>
-    <div class="row wrap">
-      <label><span data-i18n="from"></span><input id="from" type="date"></label>
-      <label><span data-i18n="to"></span><input id="to" type="date"></label>
-    </div>
-    <div class="row wrap presets">
-      <button type="button" class="ghost" data-days="7" data-i18n="d7"></button>
-      <button type="button" class="ghost" data-days="14" data-i18n="d14"></button>
-      <button type="button" class="ghost" data-days="30" data-i18n="d30"></button>
-      <button type="button" class="ghost" data-days="0" data-i18n="all"></button>
-    </div>
-    <dl id="statsOut" class="grid"></dl>
-    <h3 id="chartTitle" class="sub" data-i18n="chartTitle"></h3>
-    <svg id="chart" viewBox="0 0 600 150" role="img"></svg>
-    <h3 id="scatterTitle" class="sub" hidden data-i18n="scatterTitle"></h3>
-    <svg id="scatter" viewBox="0 0 600 170" role="img" style="display:none"></svg>
+  <section class="page" id="page-stats" hidden>
+    <section class="card">
+      <div class="range">
+        <label class="fld"><span data-i18n="from"></span><input id="from" type="date"></label>
+        <label class="fld"><span data-i18n="to"></span><input id="to" type="date"></label>
+      </div>
+      <div class="seg presets">
+        <button type="button" data-days="7" data-i18n="d7"></button>
+        <button type="button" data-days="14" data-i18n="d14"></button>
+        <button type="button" data-days="30" data-i18n="d30"></button>
+        <button type="button" data-days="0" data-i18n="all"></button>
+      </div>
+    </section>
+    <section class="card">
+      <dl id="statsOut" class="grid"></dl>
+    </section>
+    <section class="card">
+      <h3 id="chartTitle" class="sub" data-i18n="chartTitle"></h3>
+      <p class="meta tap" data-i18n="tapHint"></p>
+      <svg id="chart" viewBox="0 0 600 170" role="group"></svg>
+    </section>
+    <section class="card" id="scatterCard" hidden>
+      <h3 id="scatterTitle" class="sub" data-i18n="scatterTitle"></h3>
+      <svg id="scatter" viewBox="0 0 600 180" role="group"></svg>
+    </section>
   </section>
 
-  <section class="card">
-    <h2 data-i18n="history"></h2>
-    <ul id="list" class="list"></ul>
-    <div class="row wrap">
-      <button id="btnCsv" type="button" class="ghost" data-i18n="exportCsv"></button>
-      <button id="btnJson" type="button" class="ghost" data-i18n="exportJson"></button>
-      <button id="btnImport" type="button" class="ghost" data-i18n="importBtn"></button>
-      <input id="importFile" type="file" accept=".csv,.json,text/csv,application/json" hidden>
-    </div>
+  <section class="page" id="page-settings" hidden>
+    <form id="settingsForm" class="stack" onsubmit="return false">
+      <section class="card">
+        <h2 data-i18n="general"></h2>
+        <label class="fld"><span data-i18n="language"></span>
+          <select id="lang"><option value="en">English</option><option value="hu">Magyar</option></select></label>
+        <label class="fld"><span data-i18n="horizon"></span><input id="sHorizon" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label class="fld"><span data-i18n="capacity"></span><input id="sCapacity" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label class="fld"><span data-i18n="levelAfter"></span><input id="sLevel" type="number" min="0" step="0.5" inputmode="decimal"></label>
+        <label class="fld"><span data-i18n="kgPerBag"></span><input id="sKg" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label class="fld"><span data-i18n="defaultBags"></span><input id="sDefault" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label class="fld"><span data-i18n="mergeHours"></span><input id="sMerge" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label class="toggle wide"><input id="sSkip" type="checkbox"><span><svg class="ic"><use href="#i-check"/></svg><span data-i18n="skipRestarts"></span></span></label>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="weather"></h2>
+        <label class="fld"><span data-i18n="place"></span>
+          <span class="row"><input id="sPlace" type="text" maxlength="80">
+          <button id="btnFind" type="button" class="ghost" data-i18n="find"></button>
+          <button id="btnGeo" type="button" class="icon-btn" title="GPS" aria-label="GPS"><svg class="ic"><use href="#i-pin"/></svg></button></span></label>
+        <p id="placeInfo" class="meta"></p>
+        <div class="range">
+          <label class="fld"><span data-i18n="lat"></span><input id="sLat" type="number" step="0.0001" inputmode="decimal"></label>
+          <label class="fld"><span data-i18n="lon"></span><input id="sLon" type="number" step="0.0001" inputmode="decimal"></label>
+        </div>
+        <p class="meta" data-i18n="syncHint"></p>
+        <div class="row wrap">
+          <button id="btnSync" type="button" class="ghost"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="syncTemps"></span></button>
+          <button id="btnResync" type="button" class="ghost" data-i18n="resyncAll"></button>
+        </div>
+        <p id="syncMsg" class="meta"></p>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="data"></h2>
+        <div class="row wrap">
+          <button id="btnCsv" type="button" class="ghost"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="exportCsv"></span></button>
+          <button id="btnJson" type="button" class="ghost"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="exportJson"></span></button>
+          <button id="btnImport" type="button" class="ghost"><svg class="ic"><use href="#i-upload"/></svg><span data-i18n="importBtn"></span></button>
+          <input id="importFile" type="file" accept=".csv,.json,text/csv,application/json" hidden>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-i18n="appSection"></h2>
+        <div class="row wrap">
+          <button id="btnInstall" type="button" class="ghost" hidden><svg class="ic"><use href="#i-download"/></svg><span data-i18n="install"></span></button>
+          <button id="btnLogout" type="button" class="ghost" hidden><svg class="ic"><use href="#i-logout"/></svg><span data-i18n="logout"></span></button>
+        </div>
+      </section>
+    </form>
   </section>
 </main>
 
-<dialog id="settingsDlg">
-  <form method="dialog" id="settingsForm">
-    <h2 data-i18n="settings"></h2>
-    <label><span data-i18n="horizon"></span><input id="sHorizon" type="number" min="1" step="1"></label>
-    <label><span data-i18n="capacity"></span><input id="sCapacity" type="number" min="1" step="1"></label>
-    <label><span data-i18n="levelAfter"></span><input id="sLevel" type="number" min="0" step="0.5"></label>
-    <label><span data-i18n="kgPerBag"></span><input id="sKg" type="number" min="1" step="1"></label>
-    <label><span data-i18n="defaultBags"></span><input id="sDefault" type="number" min="0" step="1"></label>
-    <label class="check"><input id="sSkip" type="checkbox"> <span data-i18n="skipRestarts"></span></label>
-    <label><span data-i18n="place"></span>
-      <span class="row"><input id="sPlace" type="text" maxlength="80">
-      <button id="btnFind" type="button" class="ghost" data-i18n="find"></button>
-      <button id="btnGeo" type="button" class="ghost" title="GPS">📍</button></span></label>
-    <p id="placeInfo" class="meta"></p>
-    <div class="row">
-      <label><span data-i18n="lat"></span><input id="sLat" type="number" step="0.0001"></label>
-      <label><span data-i18n="lon"></span><input id="sLon" type="number" step="0.0001"></label>
-    </div>
-    <p class="meta" data-i18n="syncHint"></p>
-    <div class="row wrap">
-      <button id="btnSync" type="button" class="ghost" data-i18n="syncTemps"></button>
-      <button id="btnResync" type="button" class="ghost" data-i18n="resyncAll"></button>
-    </div>
-    <p id="syncMsg" class="meta"></p>
-    <button data-i18n="close"></button>
-  </form>
+<nav id="tabs" hidden aria-label="Pages">
+  <a href="#log" data-page="log"><svg class="ic"><use href="#i-list"/></svg><span data-i18n="navLog"></span></a>
+  <a href="#stats" data-page="stats"><svg class="ic"><use href="#i-chart"/></svg><span data-i18n="navStats"></span></a>
+  <a href="#settings" data-page="settings"><svg class="ic"><use href="#i-gear"/></svg><span data-i18n="navSettings"></span></a>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"><svg class="ic"><use href="#i-check"/></svg><span id="toastTxt"></span></div>
+
+<dialog id="detailDlg" class="sheet">
+  <div class="sheet-head">
+    <h2 id="detailTitle"></h2>
+    <button id="detailX" type="button" class="icon-btn" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div id="detailBody"></div>
+</dialog>
+
+<dialog id="confirmDlg" class="sheet small">
+  <p id="confirmTxt"></p>
+  <div class="row end">
+    <button id="confirmNo" type="button" class="ghost" data-i18n="cancel"></button>
+    <button id="confirmYes" type="button" class="primary danger" data-i18n="del"></button>
+  </div>
 </dialog>
 
 <script type="module" src="app.js"></script>

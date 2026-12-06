@@ -154,8 +154,8 @@ export function predictWithModel(entries, model, getT, { levelAfter, now = Date.
     return sum;
   };
   let cum = 0, refillTs = null;
-  const limit = last.ts + 30 * DAY;
-  for (let t = last.ts; t < limit;) {
+  const limit = last.endTs + 30 * DAY;
+  for (let t = last.endTs; t < limit;) {
     const hs = Math.floor(t / HOUR) * HOUR, end = hs + HOUR;
     const u = perHour(hs) * ((end - t) / HOUR);
     if (u > 0 && cum + u >= level) { refillTs = t + ((level - cum) / u) * (end - t); break; }
